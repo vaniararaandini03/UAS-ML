@@ -7,9 +7,7 @@ import streamlit as st
 
 st.set_page_config(page_title="CineScore AI", page_icon="🎬", layout="wide")
 
-# GANTI dengan angka model final kamu (dari tabel2 di notebook)
-METRIK = {"Accuracy": 0.7469, "Macro F1": 0.6512,
-          "Recall (Bagus)": 0.3775, "ROC-AUC": 0.7485}
+METRIK = {"Accuracy": 0.7326, "Macro F1": 0.684, "Recall (Bagus)": 0.5762, "ROC-AUC": 0.7655}
 
 st.markdown("""
 <style>
