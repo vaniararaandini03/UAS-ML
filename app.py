@@ -7,7 +7,7 @@ import streamlit as st
 
 st.set_page_config(page_title="CineScore AI", page_icon="🎬", layout="wide")
 
-# ISI dengan hasil model final kamu (dari tabel2 di notebook, data uji)
+# GANTI dengan angka model final kamu (dari tabel2 di notebook)
 METRIK = {"Accuracy": 0.7469, "Macro F1": 0.6512,
           "Recall (Bagus)": 0.3775, "ROC-AUC": 0.7485}
 
@@ -45,11 +45,18 @@ model, ambang = paket["model"], paket["ambang"]
 
 
 def buat_df(year, runtime, budget_usd, bulan, genre, rating):
+    """Membuat DataFrame input. runtime boleh satu angka atau array."""
+    runtime = np.atleast_1d(runtime)
+    n = len(runtime)
     return pd.DataFrame({
-        "year": year, "runtime": runtime,
-        "budget": budget_usd,
-        "budget_missing": 1 if np.isnan(budget_usd) else 0,
-        "release_month": bulan, "genre": genre, "rating": rating})
+        "year": [year] * n,
+        "runtime": runtime,
+        "budget": [budget_usd] * n,
+        "budget_missing": [int(np.isnan(budget_usd))] * n,
+        "release_month": [bulan] * n,
+        "genre": [genre] * n,
+        "rating": [rating] * n,
+    })
 
 
 st.markdown("""
@@ -79,7 +86,7 @@ with tab1:
             tahu_budget = st.toggle("Saya tahu anggaran produksinya", value=True)
             budget_juta = st.slider("Anggaran (juta USD)", 1, 400, 40, disabled=not tahu_budget)
 
-    budget_usd = budget_juta * 1e6 if tahu_budget else np.nan
+    budget_usd = float(budget_juta) * 1e6 if tahu_budget else float("nan")
     p = float(model.predict_proba(buat_df(year, runtime, budget_usd, bulan, genre, rating))[0, 1])
     bagus = p >= ambang
     warna = "#2ecc71" if bagus else "#f5a623"
@@ -101,10 +108,9 @@ with tab1:
         </div>
         """, unsafe_allow_html=True)
 
-        # Kurva: bagaimana peluang berubah terhadap durasi (input lain tetap)
+        # Kurva: pengaruh durasi terhadap peluang (input lain tetap)
         rt = np.arange(60, 241, 5)
-        kurva = buat_df(year, rt, budget_usd, bulan, genre, rating)
-        pk = model.predict_proba(kurva)[:, 1]
+        pk = model.predict_proba(buat_df(year, rt, budget_usd, bulan, genre, rating))[:, 1]
 
         fig = go.Figure()
         fig.add_trace(go.Scatter(x=rt, y=pk, mode="lines", line=dict(color="#e50914", width=3),
@@ -120,7 +126,7 @@ with tab1:
                           paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                           xaxis_title="Durasi (menit)", yaxis_title="Peluang Bagus",
                           yaxis=dict(range=[0, 1], tickformat=".0%"))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig)
 
 with tab2:
     st.subheader("Performa model pada data uji")
